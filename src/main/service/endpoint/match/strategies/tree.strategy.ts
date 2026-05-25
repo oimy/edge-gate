@@ -23,7 +23,7 @@ class PathTree {
 const VARIABLE = "@var";
 
 export class TreeEndpointMatchStrategy implements EndpointMatchStrategy {
-    private trees: PathTree[] = new Array<PathTree>(128);
+    private trees: PathTree[] = new Array<PathTree>();
 
     match(index: number, method: EndpointMethod, path: string): Endpoint | undefined {
         const parts: string[] = path.split('/');
@@ -35,7 +35,6 @@ export class TreeEndpointMatchStrategy implements EndpointMatchStrategy {
         if (!tree) return undefined;
         let node: PathNode | undefined = tree.getPath(method);
         if (!node) return undefined;
-
         for (const part of parts) {
             const childNode: PathNode | undefined = node.children.get(part);
             if (childNode) {
@@ -57,15 +56,20 @@ export class TreeEndpointMatchStrategy implements EndpointMatchStrategy {
         if (parts.length === 0 || parts.some(part => !part)) {
             return;
         }
-        const tree: PathTree = this.trees[endpoint.serverSrl] ?? (this.trees[endpoint.serverSrl] = new PathTree());
-        let node: PathNode = tree.getPath(endpoint.method) ??
-            (tree.setPath(endpoint.method, new PathNode()));
+        if (this.trees.length <= endpoint.serverSrl) {
+            for (let serverIndex = this.trees.length; serverIndex <= endpoint.serverSrl; serverIndex++) {
+                this.trees.push(new PathTree());
+            }
+        }
+        const tree: PathTree = this.trees[endpoint.serverSrl];
+        let node: PathNode = tree.getPath(endpoint.method) ?? (tree.setPath(endpoint.method, new PathNode()));
         for (const part of parts) {
             let childNode: PathNode | undefined = node.children.get(part);
             let partName = part;
             if (part.startsWith(":")) {
                 node.hasVariable = true;
                 partName = VARIABLE;
+                childNode = node.children.get(VARIABLE);
             }
             if (!childNode) {
                 childNode = new PathNode();
@@ -75,5 +79,6 @@ export class TreeEndpointMatchStrategy implements EndpointMatchStrategy {
         }
         node.endpoint = endpoint;
     }
+    // TODO /api/authezat/v1/access/roles/requests/2/approve 테스트 필요
 
 }

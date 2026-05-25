@@ -10,6 +10,11 @@ export class SessionAuthenticationStrategy implements AuthenticationStrategy {
         }
 
         const sessionRedisKey = `sessions:${sessionKey}`;
-        return (await redisClient.get(sessionRedisKey)) !== null;
+        const userJson: string | null = await redisClient.get(sessionRedisKey);
+        if (userJson === null) {
+            return false;
+        }
+        request.user = JSON.parse(userJson);
+        return true;
     }
 }

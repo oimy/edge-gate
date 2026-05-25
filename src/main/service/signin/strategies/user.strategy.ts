@@ -73,7 +73,7 @@ export default class UserSigninStrategy implements SigninStrategy {
             PXAT: expiredAt.getTime(),
         };
         const sessionRedisKey: string = `sessions:${result.user.sessionKey}`;
-        await redisClient.set(sessionRedisKey, result.user.srl, sessionRedisOption);
+        await redisClient.set(sessionRedisKey, JSON.stringify(result.user), sessionRedisOption);
         await redisClient.set(userRedisKey, result.user.sessionKey, sessionRedisOption);
 
         response.cookie("session", result.user.sessionKey, {

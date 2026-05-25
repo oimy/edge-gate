@@ -4,6 +4,9 @@ import {Server} from "@/service/server/models";
 
 const GET_FETCH_OPTIONS: RequestInit = {
     method: "GET",
+    headers: {
+        "X-Accessed-By": apiConfig.authApiKey,
+    },
 } as const;
 
 export class SimpleServerSupplyStrategy implements ServerSupplyStrategy {
@@ -13,7 +16,7 @@ export class SimpleServerSupplyStrategy implements ServerSupplyStrategy {
         const url = `${this.apiBaseUrl}/server/servers`;
         const res: Response = await fetch(url, GET_FETCH_OPTIONS);
         if (!res.ok) {
-            console.error("failed to fetch servers");
+            console.error(`failed to fetch servers : ${res.status}`);
             return [];
         }
         const data = await res.json();

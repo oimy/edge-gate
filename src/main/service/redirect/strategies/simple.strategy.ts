@@ -3,11 +3,18 @@ import express from "express";
 import {Server} from "@/service/server/models";
 import {RedirectResult} from "@/service/redirect/models";
 import {parsePath, Path} from "@/service/utils/path.util";
+import {SignedUser} from "@/service/signin/models";
+
+const HEADER_X_AUDITED_BYS = ["x-created-by", "x-modified-by", "x-accessed-by", "x-deleted-by"] as const;
 
 export class SimpleRedirectStrategy implements RedirectStrategy {
     private serverUrlMap: Map<string, string> = new Map();
 
     async redirect(request: express.Request): Promise<RedirectResult> {
+        const user: SignedUser | undefined = request.user;
+        if (!user) {
+            return {status: 401};
+        }
         const path: Path | null = parsePath(request.path);
         if (!path) {
             return {status: 404};
@@ -20,7 +27,12 @@ export class SimpleRedirectStrategy implements RedirectStrategy {
         const url = `${baseUrl}/${path.main}${queryString ? `?${queryString}` : ''}`;
         const headers: Record<string, string> = {};
         let body: string | null = null;
-        headers["X-Created-By"] = "admin";
+
+        HEADER_X_AUDITED_BYS.forEach(headerName => {
+            if (request.headers[headerName]) {
+                headers[headerName] = user.name;
+            }
+        });
         if (request.header("content-type") === "application/json") {
             headers["Content-Type"] = "application/json";
             body = JSON.stringify(request.body);
