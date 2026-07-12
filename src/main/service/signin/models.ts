@@ -4,7 +4,7 @@ export interface ValidateResult {
 
 export interface SignedUser {
     srl: number;
-    name: string;
+    id: string;
     sessionKey: string;
     expiredAt: Date;
 }

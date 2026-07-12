@@ -28,11 +28,12 @@ export class SimpleRedirectStrategy implements RedirectStrategy {
         const headers: Record<string, string> = {};
         let body: string | null = null;
 
-        HEADER_X_AUDITED_BYS.forEach(headerName => {
-            if (request.headers[headerName]) {
-                headers[headerName] = user.name;
+        for (let auditedByHeaderName of HEADER_X_AUDITED_BYS) {
+            if (request.headers[auditedByHeaderName]) {
+                headers[auditedByHeaderName] = user.id;
+                break
             }
-        });
+        }
         if (request.header("content-type") === "application/json") {
             headers["Content-Type"] = "application/json";
             body = JSON.stringify(request.body);

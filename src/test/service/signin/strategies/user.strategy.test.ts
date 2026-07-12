@@ -10,7 +10,7 @@ jest.mock("@/redis/client", () => ({
     del: jest.fn(),
 }));
 
-jest.mock("@/configuration/api.config", () => ({
+jest.mock("@/configuration/auth-api.config", () => ({
     apiConfig: {
         authApiBaseUrl: "http://auth",
     },

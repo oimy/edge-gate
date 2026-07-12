@@ -3,6 +3,7 @@ import {SigninResult} from "../models";
 import UserSigninStrategy from "@/service/signin/strategies/user.strategy";
 import redisClient from "@/redis/client";
 import {Role} from "@/service/endpoint/models";
+import {authApiConfig} from "@/configuration/auth-api.config";
 
 const GET_FETCH_OPTIONS: RequestInit = {
     method: "GET",
@@ -14,8 +15,12 @@ export class RoleUserSigninStrategy extends UserSigninStrategy {
         if (!result.user) {
             throw new Error("provide failed result");
         }
-
-        const url = `${this.apiBaseUrl}/account/users/${result.user.srl}/roles`;
+        const paramMap = {
+            name: this.accessName,
+            key: this.accessKey,
+        }
+        const query: string = new URLSearchParams(paramMap).toString();
+        const url = `${this.apiBaseUrl}/private/account/users/${result.user.srl}/roles?${query}`;
         let res: Response;
         try {
             res = await fetch(url, GET_FETCH_OPTIONS);

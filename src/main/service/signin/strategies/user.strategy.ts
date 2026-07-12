@@ -2,11 +2,13 @@ import express from "express";
 import {SigninStrategy} from "../strategy";
 import {SignedUser, SigninResult, ValidateResult} from "../models";
 import redisClient from "@/redis/client";
-import {apiConfig} from "@/configuration/api.config";
-
+import {authApiConfig} from "@/configuration/auth-api.config";
+import {v1 as uuidv1} from 'uuid';
 
 export default class UserSigninStrategy implements SigninStrategy {
-    protected readonly apiBaseUrl: string = apiConfig.authApiBaseUrl;
+    protected readonly apiBaseUrl: string = authApiConfig.baseUrl;
+    protected readonly accessName: string = authApiConfig.accessName;
+    protected readonly accessKey: string = authApiConfig.accessKey;
 
     validate(request: express.Request): ValidateResult {
         if (!request.body || !request.body.username || !request.body.password) {
@@ -21,7 +23,8 @@ export default class UserSigninStrategy implements SigninStrategy {
 
     async do(request: express.Request): Promise<SigninResult> {
         const username: string = request.body.username;
-        const createdBy = request.ip || "unknown";
+        const nodeIpBytes: number[] = (request.ip || '0.0.0.0').split('.').map(Number);
+        const createdBy: string = uuidv1({node: Uint8Array.from([...nodeIpBytes, 0, 0])});
         const option: RequestInit = {
             method: "POST",
             body: JSON.stringify({
@@ -33,20 +36,24 @@ export default class UserSigninStrategy implements SigninStrategy {
                 "X-Created-By": createdBy,
             },
         };
-
-        const url = `${this.apiBaseUrl}/session/sessions`;
+        const paramMap = {
+            name: this.accessName,
+            key: this.accessKey,
+        };
+        const query: string = new URLSearchParams(paramMap).toString();
+        const url = `${this.apiBaseUrl}/private/session/sessions?${query}`;
         const res: Response = await fetch(url, option);
         if (!res.ok) {
             return {status: res.status};
         }
         const data = await res.json();
-        if (!data || Object.keys(data).length !== 3) {
+        if (!data || Object.keys(data).length !== 4) {
             return {status: 204};
         }
 
         const user: SignedUser = {
             srl: data.userSrl,
-            name: username,
+            id: data.userId,
             sessionKey: data.sessionKey,
             expiredAt: new Date(data.expiredAt),
         };
@@ -63,7 +70,7 @@ export default class UserSigninStrategy implements SigninStrategy {
 
         const expiredAt: Date = new Date(result.user.expiredAt);
 
-        const userRedisKey: string = `users:${result.user.srl}`;
+        const userRedisKey: string = `users:${result.user.id}`;
         const existedUserSessionKey = await redisClient.get(userRedisKey);
         if (existedUserSessionKey) {
             await redisClient.del(`sessions:${existedUserSessionKey}`);

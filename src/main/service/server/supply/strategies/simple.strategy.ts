@@ -1,19 +1,23 @@
 import {ServerSupplyStrategy} from "@/service/server/supply/strategy";
-import {apiConfig} from "@/configuration/api.config";
+import {authApiConfig} from "@/configuration/auth-api.config";
 import {Server} from "@/service/server/models";
 
 const GET_FETCH_OPTIONS: RequestInit = {
     method: "GET",
-    headers: {
-        "X-Accessed-By": apiConfig.authApiKey,
-    },
 } as const;
 
 export class SimpleServerSupplyStrategy implements ServerSupplyStrategy {
-    private readonly apiBaseUrl: string = apiConfig.authApiBaseUrl;
+    private readonly apiBaseUrl: string = authApiConfig.baseUrl;
+    private readonly accessName: string = authApiConfig.accessName;
+    private readonly accessKey: string = authApiConfig.accessKey;
 
     async supply(): Promise<Server[]> {
-        const url = `${this.apiBaseUrl}/server/servers`;
+        const paramMap = {
+            name: this.accessName,
+            key: this.accessKey,
+        }
+        const query: string = new URLSearchParams(paramMap).toString();
+        const url = `${this.apiBaseUrl}/private/server/servers?${query}`;
         const res: Response = await fetch(url, GET_FETCH_OPTIONS);
         if (!res.ok) {
             console.error(`failed to fetch servers : ${res.status}`);

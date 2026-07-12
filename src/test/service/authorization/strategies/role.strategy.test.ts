@@ -7,7 +7,7 @@ import {AuthorizationStrategy} from "@/service/authorization/strategy";
 jest.mock("@/redis/client", () => ({
     get: jest.fn(),
 }));
-jest.mock("@/configuration/api.config", () => ({
+jest.mock("@/configuration/auth-api.config", () => ({
     apiConfig: {
         authApiBaseUrl: "http://auth",
     },

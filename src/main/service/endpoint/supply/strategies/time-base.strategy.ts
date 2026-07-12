@@ -1,6 +1,6 @@
 import {Endpoint} from "@/service/endpoint/models";
 import {EndpointSupplyStrategy} from "@/service/endpoint/supply/strategy";
-import {apiConfig} from "@/configuration/api.config";
+import {authApiConfig} from "@/configuration/auth-api.config";
 import {parseMethod} from "@/service/utils/path.util";
 
 const GET_FETCH_OPTIONS: RequestInit = {
@@ -8,25 +8,28 @@ const GET_FETCH_OPTIONS: RequestInit = {
 } as const;
 
 export class TimeBaseEndpointSupplyStrategy implements EndpointSupplyStrategy {
-    private readonly apiBaseUrl: string = apiConfig.authApiBaseUrl;
+    private readonly apiBaseUrl: string = authApiConfig.baseUrl;
+    private readonly accessName: string = authApiConfig.accessName;
+    private readonly accessKey: string = authApiConfig.accessKey;
     private lastCheckedTime: Date = new Date(1990, 0, 1);
 
     async supply(): Promise<Endpoint[]> {
         const currentCheckedTime = new Date();
         const paramMap = {
             afterModifiedAt: this.lastCheckedTime.toISOString(),
+            name: this.accessName,
+            key: this.accessKey,
         };
-
         const query: string = new URLSearchParams(paramMap).toString();
-        const url = `${this.apiBaseUrl}/server/endpoints?${query}`;
+        const url = `${this.apiBaseUrl}/private/server/endpoints?${query}`;
         const res: Response = await fetch(url, GET_FETCH_OPTIONS);
         if (!res.ok) {
-            console.error("failed to fetch endpoints");
+            console.error("failed to fetch endpoints", res.status);
             return [];
         }
         const data = await res.json();
         if (!this.isValidEndpointsType(data)) {
-            console.error("invalid data format received from api");
+            console.error("invalid data format received from api", res.status);
             return [];
         }
         this.lastCheckedTime = currentCheckedTime;

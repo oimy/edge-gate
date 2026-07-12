@@ -6,8 +6,9 @@ function getEnvOrThrow(key: string): string {
     return value;
 }
 
-export const apiConfig = {
-    authApiBaseUrl: getEnvOrThrow("AUTH_API_BASE_URL"),
-    authApiKey: getEnvOrThrow("AUTH_API_KEY"),
+export const authApiConfig = {
+    baseUrl: getEnvOrThrow("AUTH_API_BASE_URL"),
+    accessName: getEnvOrThrow("AUTH_API_ACCESS_NAME"),
+    accessKey: getEnvOrThrow("AUTH_API_ACCESS_KEY"),
 } as const;
 

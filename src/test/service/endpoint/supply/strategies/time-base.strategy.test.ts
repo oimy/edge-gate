@@ -3,7 +3,7 @@ import {Endpoint} from "@/service/endpoint/models";
 import {EndpointSupplyStrategy} from "@/service/endpoint/supply/strategy";
 
 
-jest.mock("@/configuration/api.config", () => ({
+jest.mock("@/configuration/auth-api.config", () => ({
     apiConfig: {
         authApiBaseUrl: "http://auth"
     }

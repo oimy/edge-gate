@@ -1,7 +1,7 @@
 import {SimpleServerSupplyStrategy} from "@/service/server/supply/strategies/simple.strategy";
 import {Server} from "@/service/server/models";
 
-jest.mock("@/configuration/api.config", () => ({
+jest.mock("@/configuration/auth-api.config", () => ({
     apiConfig: {
         authApiBaseUrl: "http://auth",
     },
