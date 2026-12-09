@@ -1,8 +1,10 @@
 import express from "express";
-import redirect from "@/service/redirect";
-import authentication from "@/service/authentication";
-import authorization from "@/service/authorization";
+import authenticateApp from "@/middleware/authenticate/app";
+import authenticateUser from "@/middleware/authenticate/user";
+import authorizeRole from "@/middleware/authorize/role";
+import redirect from "@/middleware/redirect";
 
 export default function close(app: express.Application) {
-    app.use("/api", authentication, authorization, redirect);
+    app.use("/api", authenticateUser, authorizeRole, redirect);
+    app.use("/app", authenticateApp, authorizeRole, redirect);
 }

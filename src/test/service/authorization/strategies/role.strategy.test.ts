@@ -1,10 +1,10 @@
 import {RoleAuthorizationStrategy} from "@/service/authorization/strategies/role.strategy";
-import redisClient from "@/redis/client";
+import redisClient from "@/infra/redis/client";
 import {Endpoint, EndpointMethod} from "@/service/endpoint/models";
 import {Server} from "@/service/server/models";
 import {AuthorizationStrategy} from "@/service/authorization/strategy";
 
-jest.mock("@/redis/client", () => ({
+jest.mock("@/infra/redis/client", () => ({
     get: jest.fn(),
 }));
 jest.mock("@/configuration/auth-api.config", () => ({

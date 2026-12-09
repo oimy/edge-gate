@@ -1,16 +1,17 @@
-import {EndpointAccessStrategy} from "@/service/endpoint/access/strategy";
-import {Endpoint, EndpointMethod} from "@/service/endpoint/models";
-import {EndpointRoleCache} from "@/service/endpoint/access/cache";
+import { EndpointAccessStrategy } from "@/service/endpoint/access/strategy";
+import { Endpoint, EndpointMethod } from "@/service/endpoint/models";
+import { EndpointRoleCache } from "@/service/endpoint/access/cache";
 
 export class RoleBaseEndpointAccessStrategy implements EndpointAccessStrategy {
-    private cache: EndpointRoleCache = new EndpointRoleCache();
+    constructor(private readonly cache: EndpointRoleCache = new EndpointRoleCache()) {
+    }
 
-    verify(method: EndpointMethod, path: string, userRoleNames: string[]): boolean {
-        const endpointRoleNames: Set<string> | undefined = this.cache.get(method, path);
-        if (!endpointRoleNames) {
+    verify(method: EndpointMethod, path: string, roleSrls: number[]): boolean {
+        const endpointRoleSrls: Set<number> | undefined = this.cache.get(method, path);
+        if (!endpointRoleSrls) {
             return false;
         }
-        return userRoleNames.some(roleName => endpointRoleNames.has(roleName));
+        return roleSrls.some(srl => endpointRoleSrls.has(srl));
     }
 
     upsertEndpoint(endpoint: Endpoint): void {
@@ -18,6 +19,6 @@ export class RoleBaseEndpointAccessStrategy implements EndpointAccessStrategy {
     }
 
     upsertEndpoints(endpoints: Endpoint[]): void {
-        endpoints.forEach(this.cache.set);
+        endpoints.forEach(endpoint => this.cache.set(endpoint));
     }
 }

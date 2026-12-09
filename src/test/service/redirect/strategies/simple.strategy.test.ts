@@ -1,5 +1,5 @@
 import {SimpleRedirectStrategy} from "@/service/redirect/strategies/simple.strategy";
-import {SignedUser} from "@/service/signin/models";
+import {User} from "@/service/signin/models";
 import {Server} from "@/service/server/models";
 import express from "express";
 
@@ -26,11 +26,12 @@ describe("SimpleRedirectStrategy", () => {
 
         it("should return 404 if path is invalid", async () => {
             // given
-            const givenUser: SignedUser = {
+            const givenUser: User = {
                 srl: 1,
-                name: "test-user",
-                sessionKey: "session-key",
-                expiredAt: new Date()
+                id: "test-user",
+                firstName: "test",
+                lastName: "user",
+                roleSrls: [1]
             };
             const givenRequest = {
                 user: givenUser,
@@ -46,11 +47,12 @@ describe("SimpleRedirectStrategy", () => {
 
         it("should return 404 if server is not found in map", async () => {
             // given
-            const givenUser: SignedUser = {
+            const givenUser: User = {
                 srl: 1,
-                name: "test-user",
-                sessionKey: "session-key",
-                expiredAt: new Date()
+                id: "test-user",
+                firstName: "test",
+                lastName: "user",
+                roleSrls: [1]
             };
             const givenRequest = {
                 user: givenUser,
@@ -74,11 +76,12 @@ describe("SimpleRedirectStrategy", () => {
             };
             strategy.upsertServer(givenServer);
 
-            const givenUser: SignedUser = {
+            const givenUser: User = {
                 srl: 1,
-                name: "test-user",
-                sessionKey: "session-key",
-                expiredAt: new Date()
+                id: "test-user",
+                firstName: "test",
+                lastName: "user",
+                roleSrls: [1]
             };
             const givenRequest = {
                 user: givenUser,
@@ -106,7 +109,7 @@ describe("SimpleRedirectStrategy", () => {
 
             // then
             expect(actualResult.status).toBe(200);
-            expect(actualResult.res).toBe(givenResponse);
+            expect(actualResult.fetchResponse).toBe(givenResponse);
             expect(global.fetch).toHaveBeenCalledWith(
                 "http://auth-service/signin?a=1",
                 expect.objectContaining({
@@ -130,11 +133,12 @@ describe("SimpleRedirectStrategy", () => {
             };
             strategy.upsertServer(givenServer);
 
-            const givenUser: SignedUser = {
+            const givenUser: User = {
                 srl: 1,
-                name: "test-user",
-                sessionKey: "session-key",
-                expiredAt: new Date()
+                id: "test-user",
+                firstName: "test",
+                lastName: "user",
+                roleSrls: [1]
             };
             const givenRequest = {
                 user: givenUser,
@@ -170,7 +174,13 @@ describe("SimpleRedirectStrategy", () => {
 
             // then
             // we can verify it by calling redirect
-            const givenUser: SignedUser = { srl: 1, name: "u", sessionKey: "s", expiredAt: new Date() };
+            const givenUser: User = {
+                srl: 1,
+                id: "u",
+                firstName: "first",
+                lastName: "last",
+                roleSrls: [1]
+            };
             const givenRequest = {
                 user: givenUser,
                 path: "/test/v2/foo",

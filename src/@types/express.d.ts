@@ -1,11 +1,9 @@
-import {SignedUser} from "@/service/signin/models";
-
-console.log("hello")
+import { Authority } from "@/service/sign/models";
 
 declare global {
     namespace Express {
         interface Request {
-            user?: SignedUser;
+            authority?: Authority;
         }
     }
 }

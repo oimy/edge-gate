@@ -12,6 +12,8 @@
     "build": "tsc"
   },
   "dependencies": {
+    "@elastic/ecs-winston-format": "^1.5.3",
+    "@types/jsonwebtoken": "^9.0.10",
     "cookie-parser": "^1.4.7",
     "cors": "^2.8.6",
     "cross-env": "^10.1.0",
@@ -22,10 +24,12 @@
     "helmet": "^8.1.0",
     "hpp": "^0.2.3",
     "http-errors": "^2.0.1",
+    "jsonwebtoken": "^9.0.3",
     "morgan": "^1.10.1",
     "node-fetch": "^3.3.2",
     "redis": "^5.11.0",
-    "uuid": "^14.0.1"
+    "uuid": "^14.0.1",
+    "winston": "^3.19.0"
   },
   "devDependencies": {
     "@types/cookie-parser": "^1.4.10",

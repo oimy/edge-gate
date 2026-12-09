@@ -3,16 +3,14 @@ import express from "express";
 import {Server} from "@/service/server/models";
 import {RedirectResult} from "@/service/redirect/models";
 import {parsePath, Path} from "@/service/utils/path.util";
-import {SignedUser} from "@/service/signin/models";
-
-const HEADER_X_AUDITED_BYS = ["x-created-by", "x-modified-by", "x-accessed-by", "x-deleted-by"] as const;
+import { Authority, User } from "@/service/sign/models";
 
 export class SimpleRedirectStrategy implements RedirectStrategy {
     private serverUrlMap: Map<string, string> = new Map();
 
     async redirect(request: express.Request): Promise<RedirectResult> {
-        const user: SignedUser | undefined = request.user;
-        if (!user) {
+        const authority: Authority | undefined = request.authority;
+        if (!authority) {
             return {status: 401};
         }
         const path: Path | null = parsePath(request.path);
@@ -28,11 +26,13 @@ export class SimpleRedirectStrategy implements RedirectStrategy {
         const headers: Record<string, string> = {};
         let body: string | null = null;
 
-        for (let auditedByHeaderName of HEADER_X_AUDITED_BYS) {
-            if (request.headers[auditedByHeaderName]) {
-                headers[auditedByHeaderName] = user.id;
-                break
+        if (request.headers['x-vault-token']) {
+            if (typeof request.headers['x-vault-token'] === 'string') {
+                headers['X-Vault-Token'] = request.headers['x-vault-token'];
             }
+        }
+        if (request.headers["x-audited-by"]) {
+            headers["X-Audited-By"] = authority.uuid;
         }
         if (request.header("content-type") === "application/json") {
             headers["Content-Type"] = "application/json";
@@ -52,7 +52,7 @@ export class SimpleRedirectStrategy implements RedirectStrategy {
         }
         return {
             status: res.status,
-            res,
+            fetchResponse: res,
         };
     }
 

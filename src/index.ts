@@ -1,27 +1,19 @@
 #!/usr/bin/env node
 /// <reference path="@types/express.d.ts" />
 
-import {createServer} from "http";
-import app from "./app";
-import redisClient from "./main/redis/client";
-import {Server} from "node:http";
-import service from "@/service";
+import { initEnv } from "@/infra/env";
 
-async function startServer() {
-    await redisClient.connect();
-    console.log("[redis] connected successfully");
+initEnv();
 
-    await service.initialize();
-    console.log("[server] initialize successfully");
 
-    const server: Server = createServer(app);
-    server.listen(process.env.PORT);
-    console.log("[server] server listen on port :", process.env.PORT);
-}
+import start from "./main/server";
+import log from "@/infra/logging/logger";
 
-startServer()
-    .then(() => console.log("[server] server started"))
-    .catch(err => {
-        console.error(err);
+start()
+    .then(() => {
+        log.info("[server] started")
+    })
+    .catch((err) => {
+        log.error(err);
         process.exit(1);
     });

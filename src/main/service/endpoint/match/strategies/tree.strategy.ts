@@ -20,40 +20,46 @@ class PathTree {
     }
 }
 
-const VARIABLE = "@var";
+const VARIABLE_PATH_PLACEHOLDER = "@var";
 
 export class TreeEndpointMatchStrategy implements EndpointMatchStrategy {
     private trees: PathTree[] = new Array<PathTree>();
 
-    match(index: number, method: EndpointMethod, path: string): Endpoint | undefined {
-        const parts: string[] = path.split('/');
-        if (parts.length === 0 || parts.some(part => !part)) {
+    match(serverSrl: number, method: EndpointMethod, path: string): Endpoint | undefined {
+        const pathParts: string[] = path.replace(/^\/+/, '').split('/');
+        if (pathParts.length === 0 || pathParts.some(part => !part)) {
             return undefined;
         }
 
-        const tree: PathTree | undefined = this.trees[index];
-        if (!tree) return undefined;
-        let node: PathNode | undefined = tree.getPath(method);
-        if (!node) return undefined;
-        for (const part of parts) {
-            const childNode: PathNode | undefined = node.children.get(part);
+        const pathTree: PathTree | undefined = this.trees[serverSrl];
+        if (!pathTree) {
+            return undefined;
+        }
+        let currentNode: PathNode | undefined = pathTree.getPath(method);
+        if (!currentNode) {
+            return undefined;
+        }
+        for (const part of pathParts) {
+            const childNode: PathNode | undefined = currentNode.children.get(part);
             if (childNode) {
-                node = childNode;
+                currentNode = childNode;
                 continue;
             }
-            if (node.hasVariable) {
-                node = node.children.get(VARIABLE);
-                if (!node) return undefined;
+            if (currentNode.hasVariable) {
+                currentNode = currentNode.children.get(VARIABLE_PATH_PLACEHOLDER);
+                if (!currentNode) {
+                    return undefined;
+                }
                 continue;
             }
             return undefined;
         }
-        return node.endpoint;
+        return currentNode.endpoint;
     }
 
     upsertEndpoint(endpoint: Endpoint): void {
-        const parts: string[] = endpoint.path.split('/');
-        if (parts.length === 0 || parts.some(part => !part)) {
+        const pathParts: string[] = endpoint.path.replace(/^\/+/, '').split('/');
+        if (pathParts.length === 0 || pathParts.some(part => !part)) {
             return;
         }
         if (this.trees.length <= endpoint.serverSrl) {
@@ -61,24 +67,22 @@ export class TreeEndpointMatchStrategy implements EndpointMatchStrategy {
                 this.trees.push(new PathTree());
             }
         }
-        const tree: PathTree = this.trees[endpoint.serverSrl];
-        let node: PathNode = tree.getPath(endpoint.method) ?? (tree.setPath(endpoint.method, new PathNode()));
-        for (const part of parts) {
-            let childNode: PathNode | undefined = node.children.get(part);
+        const pathTree: PathTree = this.trees[endpoint.serverSrl];
+        let currentNode: PathNode = pathTree.getPath(endpoint.method) ?? (pathTree.setPath(endpoint.method, new PathNode()));
+        for (const part of pathParts) {
+            let childNode: PathNode | undefined = currentNode.children.get(part);
             let partName = part;
             if (part.startsWith(":")) {
-                node.hasVariable = true;
-                partName = VARIABLE;
-                childNode = node.children.get(VARIABLE);
+                currentNode.hasVariable = true;
+                partName = VARIABLE_PATH_PLACEHOLDER;
+                childNode = currentNode.children.get(VARIABLE_PATH_PLACEHOLDER);
             }
             if (!childNode) {
                 childNode = new PathNode();
-                node.children.set(partName, childNode);
+                currentNode.children.set(partName, childNode);
             }
-            node = childNode;
+            currentNode = childNode;
         }
-        node.endpoint = endpoint;
+        currentNode.endpoint = endpoint;
     }
-    // TODO /api/authezat/v1/access/roles/requests/2/approve 테스트 필요
-
 }

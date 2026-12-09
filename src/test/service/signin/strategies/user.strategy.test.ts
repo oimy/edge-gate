@@ -1,23 +1,30 @@
 import UserSigninStrategy from "@/service/signin/strategies/user.strategy";
 import express, {Request} from "express";
-import {SignedUser, SigninResult, ValidateResult} from "@/service/signin/models";
-import redisClient from "@/redis/client";
-import {SigninStrategy} from "@/service/signin/strategy";
+import {User, SignInResult, ValidateResult} from "@/service/signin/models";
+import redisClient from "@/infra/redis/client";
+import {SignInStrategy} from "@/service/signin/strategy";
 
-jest.mock("@/redis/client", () => ({
-    get: jest.fn(),
-    set: jest.fn(),
-    del: jest.fn(),
-}));
+jest.mock("@/infra/redis/client", () => {
+    const multi = {
+        set: jest.fn().mockReturnThis(),
+        exec: jest.fn().mockResolvedValue([]),
+    };
+    return {
+        get: jest.fn(),
+        set: jest.fn(),
+        del: jest.fn(),
+        multi: jest.fn(() => multi),
+    };
+});
 
 jest.mock("@/configuration/auth-api.config", () => ({
-    apiConfig: {
-        authApiBaseUrl: "http://auth",
+    authApiConfig: {
+        baseUrl: "http://auth",
     },
 }));
 
 describe("UserSigninStrategy", () => {
-    let strategy: SigninStrategy = new UserSigninStrategy();
+    let strategy: SignInStrategy = new UserSigninStrategy();
 
     describe("validate", () => {
         const validRequest: express.Request = {
@@ -93,6 +100,10 @@ describe("UserSigninStrategy", () => {
             // given
             const givenJson = {
                 "userSrl": 1,
+                "userId": "user-id-0",
+                "userFirstName": "first",
+                "userLastName": "last",
+                "roleSrls": [1, 2],
                 "sessionKey": "session-key-0",
                 "expiredAt": "2025-12-31T15:00:00.000Z",
             };
@@ -103,17 +114,23 @@ describe("UserSigninStrategy", () => {
             global.fetch = jest.fn().mockReturnValue(givenValidReturnValue);
 
             // when
-            const actualResult: SigninResult = await strategy.do(givenRequest);
+            const actualResult: SignInResult = await strategy.executeSignin(givenRequest);
 
             // then
             expect(actualResult.status).toEqual(200);
-            const expectUser: SignedUser = {
+            const expectUser: User = {
                 srl: givenJson.userSrl,
-                name: givenRequest.body.username,
-                sessionKey: givenJson.sessionKey,
-                expiredAt: new Date(givenJson.expiredAt),
+                id: givenJson.userId,
+                firstName: givenJson.userFirstName,
+                lastName: givenJson.userLastName,
+                roleSrls: givenJson.roleSrls,
             };
+            const expectSession: Session = {
+                key: givenJson.sessionKey,
+                expiredAt: new Date(givenJson.expiredAt),
+            }
             expect(actualResult.user).toEqual(expectUser);
+            expect(actualResult.session).toEqual(expectSession);
             expect(givenValidReturnValue.json).toHaveBeenCalledTimes(1);
         });
 
@@ -127,7 +144,7 @@ describe("UserSigninStrategy", () => {
             global.fetch = jest.fn().mockReturnValue(givenValidReturnValue);
 
             // when
-            const actualResult: SigninResult = await strategy.do(givenRequest);
+            const actualResult: SignInResult = await strategy.executeSignin(givenRequest);
 
             // then
             expect(actualResult.status).toEqual(400);
@@ -135,7 +152,7 @@ describe("UserSigninStrategy", () => {
             expect(givenValidReturnValue.json).toHaveBeenCalledTimes(0);
         });
 
-        it("should return 204 with non user if empty res.json given", async () => {
+        it("should return 204 with non user if empty fetchResponse.json given", async () => {
             // given
             const givenValidReturnValue = {
                 ok: true,
@@ -144,7 +161,7 @@ describe("UserSigninStrategy", () => {
             global.fetch = jest.fn().mockReturnValue(givenValidReturnValue);
 
             // when
-            const actualResult: SigninResult = await strategy.do(givenRequest);
+            const actualResult: SignInResult = await strategy.executeSignin(givenRequest);
 
             // then
             expect(actualResult.status).toEqual(204);
@@ -154,13 +171,18 @@ describe("UserSigninStrategy", () => {
     });
 
     describe("after", () => {
-        const validResult: SigninResult = {
+        const validResult: SignInResult = {
             status: 200,
+            session: {
+                key: "session-key-0",
+                expiredAt: new Date("2026-01-01T00:00:00.000Z"),
+            },
             user: {
                 srl: 1,
-                name: "test",
-                sessionKey: "session-key-0",
-                expiredAt: new Date("2026-01-01T00:00:00.000Z"),
+                id: "user-id-0",
+                firstName: "test",
+                lastName: "user",
+                roleSrls: [1],
             },
         };
         let givenResponse: express.Response;
@@ -173,12 +195,12 @@ describe("UserSigninStrategy", () => {
 
         it("should raise Error if failed result or non user given", async () => {
             // given
-            const givenFailedResult: SigninResult = {status: 400};
-            const givenNonUserResult: SigninResult = {status: 200};
+            const givenFailedResult: SignInResult = {status: 400};
+            const givenNonUserResult: SignInResult = {status: 200};
 
             // when & then
-            await expect(strategy.after(givenFailedResult, givenResponse)).rejects.toThrow("provide failed result");
-            await expect(strategy.after(givenNonUserResult, givenResponse)).rejects.toThrow("provide failed result");
+            await expect(strategy.persistSession(givenFailedResult, givenResponse)).rejects.toThrow("provide failed sign-in result");
+            await expect(strategy.persistSession(givenNonUserResult, givenResponse)).rejects.toThrow("provide failed sign-in result");
         });
 
         it("should save to redis and cookie if valid result given", async () => {
@@ -189,27 +211,29 @@ describe("UserSigninStrategy", () => {
             }
 
             // when
-            await strategy.after(validResult, givenResponse);
+            await strategy.persistSession(validResult, givenResponse);
 
             // then
-            const expectSessionRedisKey = `sessions:${validResult.user.sessionKey}`;
+            const expectSessionRedisKey = `sessions:${validResult.session.key}`;
             const expectSessionRedisOption = {
-                PXAT: validResult.user.expiredAt.getTime(),
+                PXAT: validResult.session.expiredAt.getTime(),
             };
-            expect(redisClient.set).toHaveBeenCalledWith(expectSessionRedisKey, validResult.user.srl, expectSessionRedisOption);
-            const expectUserRedisKey = `users:${validResult.user.srl}`;
-            expect(redisClient.set).toHaveBeenCalledWith(expectUserRedisKey, validResult.user.sessionKey, expectSessionRedisOption);
+            const multi = redisClient.multi();
+            expect(multi.set).toHaveBeenCalledWith(expectSessionRedisKey, expect.anything(), expectSessionRedisOption);
+            const expectUserRedisKey = `users:${validResult.user.id}:session`;
+            expect(multi.set).toHaveBeenCalledWith(expectUserRedisKey, validResult.session.key, expectSessionRedisOption);
+            expect(multi.exec).toHaveBeenCalled();
 
             const expectCookieName = "session";
             const expectResponseCookie = {
-                expires: validResult.user.expiredAt,
+                expires: validResult.session.expiredAt,
                 domain: ".soia.asia",
                 path: "/",
                 httpOnly: true,
                 secure: true,
                 sameSite: "lax",
             };
-            expect(givenResponse.cookie).toHaveBeenCalledWith(expectCookieName, validResult.user.sessionKey, expectResponseCookie);
+            expect(givenResponse.cookie).toHaveBeenCalledWith(expectCookieName, validResult.session.key, expectResponseCookie);
         });
 
         it("should replace redis sessions if usernames already saved in redis", async () => {
@@ -222,18 +246,18 @@ describe("UserSigninStrategy", () => {
             (redisClient.get as jest.Mock).mockResolvedValue(givenOldSessionKey);
 
             // when
-            await strategy.after(validResult, givenResponse);
+            await strategy.persistSession(validResult, givenResponse);
 
             // then
             const expectDeletedSessionRedisKey = `sessions:${givenOldSessionKey}`;
             expect(redisClient.del).toHaveBeenCalledWith(expectDeletedSessionRedisKey);
-            expect(redisClient.set).toHaveBeenCalledTimes(2);
 
-            const expectNewSessionRedisKey = `sessions:${validResult.user.sessionKey}`;
+            const expectNewSessionRedisKey = `sessions:${validResult.session.key}`;
             const expectSessionRedisOption = {
-                PXAT: validResult.user.expiredAt.getTime(),
+                PXAT: validResult.session.expiredAt.getTime(),
             };
-            expect(redisClient.set).toHaveBeenCalledWith(expectNewSessionRedisKey, validResult.user.srl, expectSessionRedisOption);
+            const multi = redisClient.multi();
+            expect(multi.set).toHaveBeenCalledWith(expectNewSessionRedisKey, expect.anything(), expectSessionRedisOption);
         });
     });
 

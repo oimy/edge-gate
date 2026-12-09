@@ -1,9 +1,17 @@
 import {SimpleServerSupplyStrategy} from "@/service/server/supply/strategies/simple.strategy";
 import {Server} from "@/service/server/models";
+import log from "@/infra/logging/logger";
+
+jest.mock("@/infra/logstash/logger", () => ({
+    error: jest.fn(),
+    debug: jest.fn(),
+}));
 
 jest.mock("@/configuration/auth-api.config", () => ({
-    apiConfig: {
-        authApiBaseUrl: "http://auth",
+    authApiConfig: {
+        baseUrl: "http://auth",
+        accessName: "name",
+        accessKey: "key",
     },
 }));
 
@@ -54,7 +62,7 @@ describe("SimpleServerSupplyStrategy", () => {
 
             // then
             expect(actualServers).toEqual([]);
-            expect(console.error).toHaveBeenCalledWith("failed to fetch servers");
+            expect(log.error).toHaveBeenCalledWith("failed to fetch servers : undefined");
         });
 
         it("should return empty array if data format is invalid", async () => {
@@ -65,14 +73,13 @@ describe("SimpleServerSupplyStrategy", () => {
                 json: jest.fn().mockResolvedValue(givenInvalidData),
             };
             global.fetch = jest.fn().mockResolvedValue(givenResponse);
-            console.error = jest.fn();
 
             // when
             const actualServers = await strategy.supply();
 
             // then
             expect(actualServers).toEqual([]);
-            expect(console.error).toHaveBeenCalledWith("invalid data format received from api");
+            expect(log.error).toHaveBeenCalledWith("invalid data format received from api");
         });
 
         it("should return true for empty array in validation", async () => {

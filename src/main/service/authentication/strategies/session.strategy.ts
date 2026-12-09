@@ -1,6 +1,6 @@
 import {AuthenticationStrategy} from "@/service/authentication/strategy";
 import express from "express";
-import redisClient from "@/redis/client";
+import redisClient from "@/infra/redis/client";
 
 export class SessionAuthenticationStrategy implements AuthenticationStrategy {
     async authenticate(request: express.Request): Promise<boolean> {
@@ -14,7 +14,7 @@ export class SessionAuthenticationStrategy implements AuthenticationStrategy {
         if (userJson === null) {
             return false;
         }
-        request.user = JSON.parse(userJson);
+        request.authority = JSON.parse(userJson);
         return true;
     }
 }

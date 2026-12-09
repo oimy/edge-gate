@@ -1,10 +1,10 @@
 import express from "express";
 import {RoleUserSigninStrategy} from "@/service/signin/strategies/role-user.strategy";
-import {SigninResult} from "@/service/signin/models";
+import {SignInResult} from "@/service/signin/models";
 import UserSigninStrategy from "@/service/signin/strategies/user.strategy";
-import redisClient from "@/redis/client";
+import redisClient from "@/infra/redis/client";
 
-jest.mock("@/redis/client", () => ({
+jest.mock("@/infra/redis/client", () => ({
     set: jest.fn(),
 }));
 
@@ -27,7 +27,7 @@ describe("RoleUserSigninStrategy", () => {
     describe("after", () => {
         it("should throw error if result.user is missing", async () => {
             // given
-            const givenResult: SigninResult = { status: 200 };
+            const givenResult: SignInResult = { status: 200 };
             const givenResponse: express.Response = mockResponse;
             jest.spyOn(UserSigninStrategy.prototype, "after").mockResolvedValue(undefined);
 
@@ -43,7 +43,7 @@ describe("RoleUserSigninStrategy", () => {
                 sessionKey: "session123",
                 expiredAt: new Date(Date.now() + 3600000),
             };
-            const givenResult: SigninResult = {
+            const givenResult: SignInResult = {
                 status: 200,
                 user: givenUser,
             };
@@ -77,7 +77,7 @@ describe("RoleUserSigninStrategy", () => {
                 sessionKey: "session123",
                 expiredAt: new Date(Date.now() + 3600000),
             };
-            const givenResult: SigninResult = {
+            const givenResult: SignInResult = {
                 status: 200,
                 user: givenUser,
             };
@@ -103,7 +103,7 @@ describe("RoleUserSigninStrategy", () => {
                 sessionKey: "session123",
                 expiredAt: new Date(Date.now() + 3600000),
             };
-            const givenResult: SigninResult = {
+            const givenResult: SignInResult = {
                 status: 200,
                 user: givenUser,
             };
@@ -133,7 +133,7 @@ describe("RoleUserSigninStrategy", () => {
                 sessionKey: "session123",
                 expiredAt: new Date(Date.now() + 3600000),
             };
-            const givenResult: SigninResult = {
+            const givenResult: SignInResult = {
                 status: 200,
                 user: givenUser,
             };
@@ -160,7 +160,7 @@ describe("RoleUserSigninStrategy", () => {
                 sessionKey: "session123",
                 expiredAt: new Date(Date.now() + 3600000),
             };
-            const givenResult: SigninResult = {
+            const givenResult: SignInResult = {
                 status: 200,
                 user: givenUser,
             };

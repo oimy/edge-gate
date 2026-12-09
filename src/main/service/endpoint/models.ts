@@ -1,4 +1,5 @@
 export interface Role {
+    srl: number;
     name: string;
 }
 

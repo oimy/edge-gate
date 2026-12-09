@@ -1,8 +1,8 @@
 import {SessionAuthenticationStrategy} from "@/service/authentication/strategies/session.strategy";
 import express from "express";
-import redisClient from "@/redis/client";
+import redisClient from "@/infra/redis/client";
 
-jest.mock("@/redis/client", () => ({
+jest.mock("@/infra/redis/client", () => ({
     get: jest.fn()
 }));
 
