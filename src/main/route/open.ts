@@ -8,6 +8,10 @@ import service from "@/service";
 
 
 export default function open(app: express.Application) {
+    app.get("/healthz", (_req, res) => {
+        res.status(200).send("ok");
+    });
+
     app.post("/edge/sign/user/in", signUserIn);
     app.post("/edge/sign/user/out", signUserOut);
     app.post("/edge/sign/app/in", signAppIn);
