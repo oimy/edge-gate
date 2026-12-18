@@ -1,6 +1,5 @@
 import { Endpoint } from "@/service/endpoint/models";
 import { EndpointSupplyStrategy } from "@/service/endpoint/supply/strategy";
-import { authApiConfig } from "@/configuration/auth-api.config";
 import { parseMethod } from "@/service/utils/path.util";
 import log from "@/infra/logging/logger";
 
@@ -10,7 +9,7 @@ const GET_FETCH_OPTIONS: RequestInit = {
 
 export class TimeBaseEndpointSupplyStrategy implements EndpointSupplyStrategy {
     private lastCheckedTime: Date = new Date(1990, 0, 1);
-    private readonly apiBaseUrl: string
+    private readonly apiBaseUrl: string;
 
     constructor(apiBaseUrl: string) {
         this.apiBaseUrl = apiBaseUrl;
@@ -31,7 +30,7 @@ export class TimeBaseEndpointSupplyStrategy implements EndpointSupplyStrategy {
             log.error("invalid data format received from api", fetchResponse.status);
             return [];
         }
-        this.lastCheckedTime = currentCheckedTime;
+        this.lastCheckedTime = new Date(currentCheckedTime.getTime() - 60 * 60 * 1000);
         return endpointsJson;
     }
 

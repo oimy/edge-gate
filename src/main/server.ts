@@ -19,7 +19,7 @@ const loop = async () => {
         log.error("[server] looping failed", err);
     }
 
-    setTimeout(loop, 10 * 1000);
+    setTimeout(loop, 30 * 1000);
 }
 
 const start = async () => {

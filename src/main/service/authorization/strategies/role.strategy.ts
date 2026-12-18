@@ -16,11 +16,6 @@ export class RoleAuthorizationStrategy implements AuthorizationStrategy {
             log.warn("[authorization] path is not valid")
             return false;
         }
-        const sessionKey: string | undefined = request.cookies["session"];
-        if (!sessionKey) {
-            log.warn("[authorization] session is not valid")
-            return false;
-        }
         const serverSrl: number | undefined = this.serverLabelAndSrlMap.get(path.server);
         if (!serverSrl) {
             log.warn("[authorization] server is not valid", {"servers": this.serverLabelAndSrlMap})
