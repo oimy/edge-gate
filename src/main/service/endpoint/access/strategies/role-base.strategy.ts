@@ -6,8 +6,8 @@ export class RoleBaseEndpointAccessStrategy implements EndpointAccessStrategy {
     constructor(private readonly cache: EndpointRoleCache = new EndpointRoleCache()) {
     }
 
-    verify(method: EndpointMethod, path: string, roleSrls: number[]): boolean {
-        const endpointRoleSrls: Set<number> | undefined = this.cache.get(method, path);
+    verify(serverSrl: number, method: EndpointMethod, path: string, roleSrls: number[]): boolean {
+        const endpointRoleSrls: Set<number> | undefined = this.cache.get(serverSrl, method, path);
         if (!endpointRoleSrls) {
             return false;
         }

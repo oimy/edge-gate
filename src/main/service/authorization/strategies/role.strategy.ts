@@ -37,7 +37,7 @@ export class RoleAuthorizationStrategy implements AuthorizationStrategy {
             log.warn("[authorization] empty user roles")
             return false;
         }
-        return endpointAccessStrategy.verify(method, matchedEndpoint.path, userRoleSrls);
+        return endpointAccessStrategy.verify(serverSrl, method, matchedEndpoint.path, userRoleSrls);
     }
 
     private parseRequestMethod(method: string): EndpointMethod | undefined {

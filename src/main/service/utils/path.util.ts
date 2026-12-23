@@ -5,7 +5,26 @@ export interface Path {
     main: string;
 }
 
+// fetch and upstream servers resolve these after the endpoint is matched,
+// so such a path would reach a different endpoint than the authorized one.
+const hasUnsafeSegment = (rawPath: string): boolean => {
+    if (rawPath.includes("\\")) return true;
+
+    let decodedPath: string;
+    try {
+        decodedPath = decodeURIComponent(rawPath);
+    } catch {
+        return true;
+    }
+    return decodedPath.split(/[\\/]/).some(segment => {
+        const [segmentName] = segment.split(";");
+        return segmentName === "." || segmentName === "..";
+    });
+};
+
 export const parsePath = (rawPath: string): Path | null => {
+    if (hasUnsafeSegment(rawPath)) return null;
+
     const versionIndex = rawPath.indexOf('/', 1);
     const mainIndex = rawPath.indexOf('/', versionIndex + 1);
     if (versionIndex < 0 || mainIndex < 0) return null;
